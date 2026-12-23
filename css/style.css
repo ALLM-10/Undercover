@@ -1,0 +1,65 @@
+body {
+    background-color: #162a45;
+    background-image: linear-gradient(180deg, #1b3454 0%, #13243b 100%);
+    color: #f8fafc;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+}
+/* Garantie de visibilité pour tous les champs de saisie */
+input[type="text"],
+input[type="search"],
+textarea {
+    color: #f8fafc !important;
+    background-color: #162a45 !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #60a5fa !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+input::placeholder {
+    color: rgba(191, 219, 254, 0.55) !important;
+    -webkit-text-fill-color: rgba(191, 219, 254, 0.55) !important;
+}
+/* Animations 3D sobres pour le retournement de la carte */
+.perspective {
+    perspective: 1000px;
+}
+.flip-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+    transform-style: preserve-3d;
+}
+.flip-card-inner.flipped {
+    transform: rotateY(180deg);
+}
+.flip-card-front, .flip-card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    border-radius: 1.5rem;
+}
+.flip-card-back {
+    transform: rotateY(180deg);
+}
+/* Scrollbar discrète */
+::-webkit-scrollbar {
+    width: 5px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #335580;
+    border-radius: 9999px;
+}
+.fade-in {
+    animation: fadeIn 0.25s ease-out forwards;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}

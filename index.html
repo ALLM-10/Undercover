@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Undercover — Jeu de Soirée</title>
+    <!-- PWA / Mobile App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1e3a5f">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Styles personnalisés -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen flex flex-col font-sans select-none">
+
+    <!-- Conteneur principal mobile-first -->
+    <div id="app" class="w-full max-w-md mx-auto flex-1 flex flex-col px-4 py-4 pb-20">
+
+        <!-- EN-TÊTE -->
+        <header class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-500 flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-user-secret text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl leading-none tracking-tight text-white">
+                        Undercover
+                    </h1>
+                </div>
+            </div>
+            <button id="btn-open-words" class="py-2 px-3 rounded-xl bg-cardBg border border-blue-400/20 text-xs font-semibold text-blue-100 flex items-center gap-2 active:scale-95 transition hover:bg-surfaceBg">
+                <i class="fa-solid fa-book-open text-blue-300"></i>
+                <span id="header-word-count">36</span>
+            </button>
+        </header>
+
+        <!-- TOAST / NOTIFICATION -->
+        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-blue-400/30 text-white text-sm font-medium shadow-lg flex items-center gap-2 max-w-[90vw]">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-blue-300"></i>
+            <span id="toast-msg"></span>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- VUE 1 : CONFIGURATION DE LA PARTIE                         -->
+        <!-- ========================================================== -->
+        <main id="view-setup" class="flex-1 flex flex-col gap-4 fade-in">
+
+            <!-- Carte Nombre de Joueurs -->
+            <section class="bg-cardBg border border-blue-300/15 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-users text-blue-300"></i>
+                        <h2 class="font-bold text-sm text-white">Joueurs</h2>
+                    </div>
+                    <span id="setup-player-count-badge" class="px-2.5 py-0.5 rounded-full bg-blue-500/25 text-blue-100 font-bold text-xs">
+                        6 joueurs
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3 mb-3">
+                    <button id="btn-players-minus" class="w-11 h-11 rounded-xl bg-surfaceBg border border-blue-300/20 text-lg font-bold text-white active:scale-95 transition flex items-center justify-center hover:bg-blue-700/50">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <input id="range-players" type="range" min="3" max="16" value="6" class="flex-1 accent-blue-400 h-2 bg-slate-700/60 rounded-lg cursor-pointer">
+                    <button id="btn-players-plus" class="w-11 h-11 rounded-xl bg-surfaceBg border border-blue-300/20 text-lg font-bold text-white active:scale-95 transition flex items-center justify-center hover:bg-blue-700/50">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Bouton afficher/masquer les prénoms -->
+                <button id="btn-toggle-names" class="w-full py-2 rounded-xl bg-appBg/60 border border-blue-300/15 text-xs font-medium text-blue-100 flex items-center justify-center gap-2 active:scale-98 transition hover:bg-appBg">
+                    <i class="fa-solid fa-pen-to-square text-blue-300"></i>
+                    <span>Choisir son pseudo</span>
+                    <i id="names-chevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+                </button>
+
+                <div id="names-container" class="hidden grid grid-cols-2 gap-2 mt-3 max-h-48 overflow-y-auto pr-1">
+                    <!-- Généré dynamiquement par JS -->
+                </div>
+            </section>
+
+            <!-- Carte Répartition des Rôles -->
+            <section class="bg-cardBg border border-blue-300/15 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-masks-theater text-blue-300"></i>
+                        <h2 class="font-bold text-sm text-white">Rôles</h2>
+                    </div>
+                    <button id="btn-auto-balance" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-surfaceBg text-blue-100 border border-blue-300/20 active:scale-95 transition hover:bg-blue-700/50">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1 text-blue-300"></i>Auto
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- Civils (calculé automatiquement) -->
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-xl bg-appBg/60 border border-emerald-400/20">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                                <i class="fa-solid fa-shield-halved text-sm"></i>
+                            </span>
+                            <div>
+                                <p class="text-sm font-semibold text-white">Civils</p>
+                            </div>
+                        </div>
+                        <span id="role-civils-count" class="font-bold text-lg text-emerald-300 pr-2">4</span>
+                    </div>
+
+                    <!-- Undercover -->
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-xl bg-appBg/60 border border-blue-300/15">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center">
+                                <i class="fa-solid fa-user-secret text-sm"></i>
+                            </span>
+                            <div>
+                                <p class="text-sm font-semibold text-white">Undercover</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-uc-minus" class="w-8 h-8 rounded-lg bg-surfaceBg border border-blue-300/20 text-white active:scale-95 transition"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span id="role-uc-count" class="font-bold text-base w-6 text-center text-white">1</span>
+                            <button id="btn-uc-plus" class="w-8 h-8 rounded-lg bg-surfaceBg border border-blue-300/20 text-white active:scale-95 transition"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Mr. White -->
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-xl bg-appBg/60 border border-blue-300/15">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-slate-200/15 text-slate-100 flex items-center justify-center">
+                                <i class="fa-solid fa-ghost text-sm"></i>
+                            </span>
+                            <div>
+                                <p class="text-sm font-semibold text-white">Mr. White</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-mw-minus" class="w-8 h-8 rounded-lg bg-surfaceBg border border-blue-300/20 text-white active:scale-95 transition"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span id="role-mw-count" class="font-bold text-base w-6 text-center text-white">1</span>
+                            <button id="btn-mw-plus" class="w-8 h-8 rounded-lg bg-surfaceBg border border-blue-300/20 text-white active:scale-95 transition"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Carte Option Pari de Mr. White -->
+            <section class="bg-cardBg border border-blue-300/15 rounded-2xl p-4 shadow-sm">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <div>
+                        <p class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-dice text-blue-300"></i>
+                            Pari de Mr. White
+                        </p>
+                        <p class="text-[11px] text-blue-200/75 leading-snug mt-0.5">
+                            Mr. White peut choisir de passer en premier pour découvrir la <span class="text-white font-semibold">première lettre</span> du mot des Civils, mais à ses risques et périls !
+                        </p>
+                    </div>
+                    <input id="toggle-mw-bet" type="checkbox" checked class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-blue-500 relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition peer-checked:after:translate-x-5"></div>
+                </label>
+            </section>
+
+            <!-- Bouton Lancer la partie -->
+            <button id="btn-start-game" class="w-full py-3.5 rounded-2xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-base shadow-sm active:scale-98 transition flex items-center justify-center gap-2 mt-1">
+                <i class="fa-solid fa-play text-sm"></i>
+                Lancer la partie
+            </button>
+        </main>
+
+        <!-- ========================================================== -->
+        <!-- VUE 2 : PASS-AND-PLAY (DISTRIBUTION DES RÔLES)             -->
+        <!-- ========================================================== -->
+        <main id="view-reveal" class="hidden flex-1 flex flex-col justify-between gap-4 fade-in">
+            <!-- Barre de progression -->
+            <div>
+                <div class="flex items-center justify-between text-xs text-blue-200 mb-1.5 font-medium">
+                    <span id="reveal-progress-text">Joueur 1 / 6</span>
+                    <button id="btn-abort-game" class="text-blue-200/80 hover:text-white hover:underline">Quitter</button>
+                </div>
+                <div class="w-full h-2 bg-appBg rounded-full overflow-hidden border border-blue-300/15">
+                    <div id="reveal-progress-bar" class="h-full bg-blue-400 transition-all duration-300" style="width: 16%"></div>
+                </div>
+            </div>
+
+            <!-- Carte 3D interactive -->
+            <div class="flex-1 flex flex-col items-center justify-center py-2">
+                <p class="text-xs uppercase tracking-wider text-blue-200/80 mb-1">Passe le téléphone à</p>
+                <h2 id="reveal-player-name" class="font-extrabold text-3xl text-white mb-6 text-center">Joueur 1</h2>
+
+                <div id="card-wrapper" class="perspective w-full max-w-[300px] h-[330px] cursor-pointer">
+                    <div id="flip-card" class="flip-card-inner">
+                        <!-- FACE AVANT (Cachée) -->
+                        <div class="flip-card-front bg-cardBg border-2 border-blue-300/25 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                            <div class="w-16 h-16 rounded-2xl bg-surfaceBg border border-blue-300/20 flex items-center justify-center mb-5">
+                                <i class="fa-solid fa-eye text-3xl text-blue-200"></i>
+                            </div>
+                            <p class="font-bold text-xl text-white mb-1.5">Voir mon mot</p>
+                            <span class="mt-6 px-4 py-1.5 rounded-full bg-surfaceBg text-xs font-semibold text-blue-100">
+                                Toucher pour voir
+                            </span>
+                        </div>
+
+                        <!-- FACE ARRIÈRE (Révélée) -->
+                        <div id="card-back-content" class="flip-card-back bg-slate-50 border-2 border-blue-200 shadow-md flex flex-col items-center justify-center p-6 text-center">
+                            <div id="reveal-role-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3 bg-blue-100 text-blue-800">
+                                MOT SECRET
+                            </div>
+                            <p id="reveal-word" class="font-extrabold text-3xl text-slate-900 break-words mb-2 leading-tight">
+                                Fraise
+                            </p>
+
+                            <!-- Zone spéciale Pari de Mr. White -->
+                            <div id="mw-bet-container" class="hidden w-full mt-4 pt-3 border-t border-slate-200">
+                                <p class="text-[11px] text-amber-700 font-bold mb-2">Pari de Mr. White :</p>
+                                <div id="mw-bet-choices" class="flex flex-col gap-2">
+                                    <button id="btn-mw-accept-bet" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold active:scale-95 transition">
+                                        Passer en premier et voir la 1ère lettre
+                                    </button>
+                                </div>
+                                <div id="mw-first-letter-box" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-center">
+                                    <p class="text-[10px] uppercase tracking-wider text-amber-800 font-semibold">1ère lettre des Civils</p>
+                                    <p id="mw-first-letter-val" class="font-extrabold text-3xl text-amber-700 mt-0.5">F</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton Suivant -->
+            <button id="btn-next-player" disabled class="w-full py-3.5 rounded-2xl bg-cardBg text-blue-200/40 font-bold text-base transition flex items-center justify-center gap-2 disabled:cursor-not-allowed">
+                <span>Suivant</span>
+                <i class="fa-solid fa-arrow-right text-sm"></i>
+            </button>
+        </main>
+
+        <!-- ========================================================== -->
+        <!-- VUE 3 : DÉBAT, ORDRE DE PASSAGE & VOTE                     -->
+        <!-- ========================================================== -->
+        <main id="view-game" class="hidden flex-1 flex flex-col gap-4 fade-in">
+            <!-- Bandeau Phase + Chrono -->
+            <section class="bg-cardBg border border-blue-300/15 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-blue-300 font-bold">Phase de jeu</span>
+                    <h2 id="game-round-title" class="font-bold text-xl text-white">Manche 1 — Débat</h2>
+                    <p id="game-alive-stats" class="text-xs text-blue-200/80 mt-0.5">6 joueurs en jeu</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-timer-toggle" class="px-3 py-2 rounded-xl bg-surfaceBg border border-blue-300/20 text-center min-w-[74px] active:scale-95 transition">
+                        <div id="timer-display" class="font-bold text-base text-white leading-none">02:00</div>
+                        <div id="timer-label" class="text-[10px] text-blue-200 font-semibold mt-1 uppercase">Chrono</div>
+                    </button>
+                    <button id="btn-timer-reset" title="Réinitialiser le chrono" class="w-9 h-[50px] rounded-xl bg-appBg/70 border border-blue-300/15 text-blue-200 active:scale-95 transition flex items-center justify-center">
+                        <i class="fa-solid fa-rotate-left text-xs"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Encart Ordre de passage -->
+            <section id="speaking-order-card" class="bg-surfaceBg border border-blue-300/20 rounded-2xl p-3.5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-microphone-lines text-blue-300"></i> Ordre de parole
+                    </span>
+                    <span id="mw-bet-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold">
+                        Pari Mr. White actif
+                    </span>
+                </div>
+                <p id="speaking-order-list" class="text-xs text-blue-100 leading-relaxed font-medium"></p>
+            </section>
+
+            <!-- Liste des joueurs pour le Vote / Élimination -->
+            <section class="flex-1">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-blue-200">Touche un joueur pour l'éliminer</h3>
+                    <span class="text-[11px] text-blue-200/80"><i class="fa-solid fa-gavel mr-1"></i>Vote</span>
+                </div>
+                <div id="players-game-grid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Cartes joueurs générées par JS -->
+                </div>
+            </section>
+
+            <button id="btn-end-early" class="w-full py-3 rounded-xl bg-appBg/70 border border-blue-300/15 text-xs font-semibold text-blue-200/80 active:scale-95 transition hover:text-white">
+                Quitter la partie
+            </button>
+        </main>
+
+        <!-- ========================================================== -->
+        <!-- VUE 4 : ÉCRAN DE FIN / VICTOIRE                            -->
+        <!-- ========================================================== -->
+        <main id="view-gameover" class="hidden flex-1 flex flex-col justify-between gap-4 fade-in">
+            <div class="bg-cardBg border border-blue-300/20 rounded-2xl p-6 text-center shadow-sm">
+                <div id="winner-icon-box" class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-3xl mb-3">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <p class="text-xs uppercase tracking-wider text-blue-200/80 font-semibold">Fin de la partie</p>
+                <h2 id="winner-title" class="font-extrabold text-2xl text-white mt-1 mb-1.5">Victoire des Civils !</h2>
+                <p id="winner-subtitle" class="text-sm text-blue-100/90"></p>
+
+                <!-- Révélation des mots -->
+                <div class="grid grid-cols-2 gap-2.5 mt-5">
+                    <div class="p-3 rounded-xl bg-appBg/70 border border-emerald-400/30">
+                        <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Mot Civil</p>
+                        <p id="final-civil-word" class="font-bold text-lg text-white mt-1">Fraise</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-appBg/70 border border-amber-400/30">
+                        <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Mot Undercover</p>
+                        <p id="final-uc-word" class="font-bold text-lg text-white mt-1">Framboise</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Récapitulatif des rôles -->
+            <div class="bg-cardBg border border-blue-300/15 rounded-2xl p-4 flex-1">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-blue-200 mb-3">Révélation des rôles</h3>
+                <div id="final-roles-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button id="btn-play-again" class="flex-1 py-3.5 rounded-2xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-base shadow-sm active:scale-98 transition">
+                    <i class="fa-solid fa-rotate-right mr-2"></i>Nouvelle manche
+                </button>
+                <button id="btn-back-setup" class="px-5 py-3.5 rounded-2xl bg-surfaceBg border border-blue-300/20 text-white font-bold active:scale-95 transition">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : GESTION DES PAIRES DE MOTS (LOCALSTORAGE)              -->
+    <!-- ============================================================== -->
+    <div id="modal-words" class="hidden fixed inset-0 z-40 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-cardBg border border-blue-300/20 w-full max-w-md rounded-t-3xl sm:rounded-2xl max-h-[88vh] flex flex-col shadow-xl fade-in">
+            <div class="p-4 border-b border-blue-300/15 flex items-center justify-between">
+                <div>
+                    <h2 class="font-bold text-lg text-white">Mes Paires de Mots</h2>
+                    <p class="text-[11px] text-blue-200/80">Sauvegardées automatiquement hors-ligne</p>
+                </div>
+                <button id="btn-close-words" class="w-9 h-9 rounded-xl bg-surfaceBg text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Formulaire ajout de paire -->
+            <form id="form-add-pair" class="p-4 border-b border-blue-300/15 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="input-word-a" type="text" placeholder="Mot A (ex: Fraise)" required class="w-full px-3 py-2.5 rounded-xl bg-appBg border border-blue-300/20 text-sm text-white placeholder-blue-200/50 focus:outline-none focus:border-blue-400">
+                    <input id="input-word-b" type="text" placeholder="Mot B (ex: Framboise)" required class="w-full px-3 py-2.5 rounded-xl bg-appBg border border-blue-300/20 text-sm text-white placeholder-blue-200/50 focus:outline-none focus:border-blue-400">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-bold active:scale-98 transition">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Ajouter cette paire
+                </button>
+                <p class="text-[10px] text-blue-200/75 text-center">Le mot Civil / Undercover est toujours tiré au sort 50/50.</p>
+            </form>
+
+            <!-- Recherche & Liste -->
+            <div class="p-3 px-4 flex items-center gap-2 border-b border-blue-300/10">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-blue-200/60 text-xs"></i>
+                    <input id="input-search-pairs" type="text" placeholder="Rechercher un mot..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-appBg border border-blue-300/15 text-xs text-white placeholder-blue-200/50 focus:outline-none focus:border-blue-400">
+                </div>
+                <button id="btn-reset-pairs" class="px-3 py-2 rounded-xl bg-surfaceBg text-blue-100 text-xs font-semibold border border-blue-300/20 active:scale-95 transition">
+                    Réinitialiser
+                </button>
+            </div>
+
+            <div id="words-list-container" class="p-3 px-4 overflow-y-auto flex-1 space-y-2">
+                <!-- Paires générées par JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : DEVINETTE DE MR. WHITE (QUAND IL EST ÉLIMINÉ)          -->
+    <!-- ============================================================== -->
+    <div id="modal-mw-guess" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-amber-400/50 w-full max-w-sm rounded-2xl p-5 text-center shadow-xl fade-in">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-2xl mb-3">
+                <i class="fa-solid fa-ghost"></i>
+            </div>
+            <h2 class="font-bold text-xl text-white">C'était Mr. White !</h2>
+            <p id="mw-eliminated-name" class="text-sm text-amber-300 font-semibold mb-2">Joueur</p>
+            <p class="text-xs text-blue-100/85 mb-4">
+                Dernière chance : s'il devine le mot exact des <strong>Civils</strong>, il remporte la partie !
+            </p>
+            <input id="input-mw-guess" type="text" placeholder="Mot des Civils..." class="w-full px-4 py-3 rounded-xl bg-appBg border border-blue-300/25 text-white text-center font-bold focus:outline-none focus:border-amber-400 mb-3">
+            <div class="flex gap-2">
+                <button id="btn-mw-submit-guess" class="flex-1 py-3 rounded-xl bg-amber-500 text-slate-900 font-bold text-sm active:scale-95 transition">
+                    Valider
+                </button>
+                <button id="btn-mw-skip-guess" class="px-4 py-3 rounded-xl bg-surfaceBg text-blue-100 text-sm font-semibold active:scale-95 transition">
+                    Passer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : CONFIRMATION ÉLIMINATION / RÉVÉLATION RÔLE             -->
+    <!-- ============================================================== -->
+    <div id="modal-elim-info" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-blue-300/20 w-full max-w-xs rounded-2xl p-5 text-center shadow-xl fade-in">
+            <div id="elim-role-icon" class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl mb-3"></div>
+            <h3 id="elim-player-name" class="font-bold text-xl text-white"></h3>
+            <p id="elim-role-text" class="text-sm font-semibold mt-1 mb-4"></p>
+            <button id="btn-close-elim-info" class="w-full py-3 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm active:scale-95 transition">
+                Continuer la partie
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : SÉCURITÉ CONFIRMATION D'ÉLIMINATION                    -->
+    <!-- ============================================================== -->
+    <div id="modal-confirm-elim" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-rose-400/40 w-full max-w-xs rounded-2xl p-5 text-center shadow-xl fade-in">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center text-2xl mb-3">
+                <i class="fa-solid fa-gavel"></i>
+            </div>
+            <h3 class="font-bold text-lg text-white">Confirmer l'élimination</h3>
+            <p class="text-sm text-blue-100/90 mt-1.5 mb-5">
+                Es-tu sûr de vouloir éliminer <strong id="confirm-elim-name" class="text-white"></strong> ?
+            </p>
+            <div class="flex gap-2.5">
+                <button id="btn-cancel-elim" class="flex-1 py-3 rounded-xl bg-surfaceBg border border-blue-300/20 text-blue-100 font-semibold text-sm active:scale-95 transition">
+                    Annuler
+                </button>
+                <button id="btn-confirm-elim" class="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm active:scale-95 transition">
+                    Éliminer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : REVOIR SON MOT (SI OUBLI)                              -->
+    <!-- ============================================================== -->
+    <div id="modal-peek-word" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-blue-300/25 w-full max-w-xs rounded-2xl p-5 text-center shadow-xl fade-in">
+            <div class="w-12 h-12 mx-auto rounded-xl bg-surfaceBg text-blue-200 flex items-center justify-center text-xl mb-3">
+                <i class="fa-solid fa-eye"></i>
+            </div>
+            <p class="text-xs uppercase tracking-wider text-blue-200/80 font-semibold">Rappel discret</p>
+            <h3 id="peek-player-name" class="font-bold text-xl text-white mt-0.5 mb-4"></h3>
+
+            <div id="peek-hidden-box" class="py-5 px-4 rounded-xl bg-appBg border border-blue-300/15 mb-4">
+                <p class="text-xs text-blue-200/80 mb-3">Vérifie que personne ne regarde ton écran</p>
+                <button id="btn-peek-reveal" class="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-sm active:scale-95 transition">
+                    Afficher mon mot
+                </button>
+            </div>
+
+            <div id="peek-word-box" class="hidden py-5 px-4 rounded-xl bg-slate-50 border border-blue-200 mb-4">
+                <p id="peek-role-label" class="text-[10px] uppercase tracking-wider font-bold text-blue-700 mb-1">TON MOT SECRET</p>
+                <p id="peek-word-value" class="font-extrabold text-2xl text-slate-900 break-words"></p>
+                <p id="peek-extra-hint" class="text-xs text-amber-700 font-semibold mt-2 hidden"></p>
+            </div>
+
+            <button id="btn-close-peek" class="w-full py-3 rounded-xl bg-surfaceBg border border-blue-300/20 text-white font-bold text-sm active:scale-95 transition">
+                Fermer
+            </button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
