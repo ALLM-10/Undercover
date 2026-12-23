@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Undercover — Jeu de Soirée</title>
+    <!-- PWA / Mobile App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b0f19">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        night: '#0b0f19',
+                        card: '#151c2c',
+                        surface: '#1e273d',
+                        neonPurple: '#a855f7',
+                        neonPink: '#ec4899',
+                        neonCyan: '#06b6d4',
+                        neonGreen: '#10b981',
+                        neonAmber: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0b0f19;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(168, 85, 247, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.12) 0%, transparent 45%);
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Animations 3D pour le retournement de la carte */
+        .perspective {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card-inner.flipped {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.75rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+        /* Scrollbar discrète */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        /* Animation pulse douce */
+        @keyframes softGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.25); }
+            50% { box-shadow: 0 0 32px rgba(236, 72, 153, 0.45); }
+        }
+        .glow-btn {
+            animation: softGlow 3s infinite;
+        }
+        .fade-in {
+            animation: fadeIn 0.28s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans select-none">
+
+    <!-- Conteneur principal mobile-first -->
+    <div id="app" class="w-full max-w-md mx-auto flex-1 flex flex-col px-4 py-4 pb-24">
+
+        <!-- EN-TÊTE -->
+        <header class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-neonPurple to-neonPink flex items-center justify-center shadow-lg shadow-purple-500/30">
+                    <i class="fa-solid fa-user-secret text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-display font-bold text-xl leading-none tracking-tight bg-gradient-to-r from-white via-purple-200 to-cyan-200 bg-clip-text text-transparent">
+                        UNDERCOVER
+                    </h1>
+                    <p class="text-[11px] text-slate-400 font-medium tracking-wider uppercase">Édition Soirée • Hors-ligne</p>
+                </div>
+            </div>
+            <button id="btn-open-words" class="p-2.5 px-3.5 rounded-xl bg-surface/90 border border-slate-700/70 text-xs font-semibold text-cyan-300 flex items-center gap-2 active:scale-95 transition hover:bg-slate-700/70">
+                <i class="fa-solid fa-book-open"></i>
+                <span id="header-word-count">36</span>
+            </button>
+        </header>
+
+        <!-- TOAST / NOTIFICATION (remplace alert) -->
+        <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-surface border border-purple-500/50 text-white text-sm font-medium shadow-2xl shadow-black/60 flex items-center gap-2 max-w-[90vw]">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-neonCyan"></i>
+            <span id="toast-msg"></span>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- VUE 1 : CONFIGURATION DE LA PARTIE                         -->
+        <!-- ========================================================== -->
+        <main id="view-setup" class="flex-1 flex flex-col gap-4 fade-in">
+
+            <!-- Carte Nombre de Joueurs -->
+            <section class="bg-card/90 backdrop-blur border border-slate-800 rounded-3xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-users text-neonCyan"></i>
+                        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-200">Joueurs</h2>
+                    </div>
+                    <span id="setup-player-count-badge" class="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 font-display font-bold text-sm">
+                        6 joueurs
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-3 mb-3">
+                    <button id="btn-players-minus" class="w-12 h-12 rounded-2xl bg-surface border border-slate-700 text-xl font-bold active:scale-90 transition flex items-center justify-center hover:border-cyan-400">
+                        <i class="fa-solid fa-minus text-sm"></i>
+                    </button>
+                    <input id="range-players" type="range" min="3" max="16" value="6" class="flex-1 accent-cyan-400 h-2 bg-slate-700 rounded-lg cursor-pointer">
+                    <button id="btn-players-plus" class="w-12 h-12 rounded-2xl bg-surface border border-slate-700 text-xl font-bold active:scale-90 transition flex items-center justify-center hover:border-cyan-400">
+                        <i class="fa-solid fa-plus text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Bouton afficher/masquer les prénoms -->
+                <button id="btn-toggle-names" class="w-full py-2 rounded-xl bg-surface/60 border border-slate-700/60 text-xs font-medium text-slate-300 flex items-center justify-center gap-2 active:scale-98 transition">
+                    <i class="fa-solid fa-pen-to-square text-purple-400"></i>
+                    <span>Personnaliser les prénoms (optionnel)</span>
+                    <i id="names-chevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+                </button>
+
+                <div id="names-container" class="hidden grid grid-cols-2 gap-2 mt-3 max-h-48 overflow-y-auto pr-1">
+                    <!-- Généré dynamiquement par JS -->
+                </div>
+            </section>
+
+            <!-- Carte Répartition des Rôles -->
+            <section class="bg-card/90 backdrop-blur border border-slate-800 rounded-3xl p-4 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-masks-theater text-neonPink"></i>
+                        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-200">Rôles</h2>
+                    </div>
+                    <button id="btn-auto-balance" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 active:scale-95 transition">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Auto
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <!-- Civils (calculé automatiquement) -->
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </span>
+                            <div>
+                                <p class="text-sm font-bold text-emerald-200">Civils</p>
+                                <p class="text-[11px] text-emerald-300/70">Ont le mot majoritaire</p>
+                            </div>
+                        </div>
+                        <span id="role-civils-count" class="font-display font-bold text-xl text-emerald-300 pr-2">4</span>
+                    </div>
+
+                    <!-- Undercover -->
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-2xl bg-pink-500/10 border border-pink-500/20">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-pink-500/20 text-pink-300 flex items-center justify-center">
+                                <i class="fa-solid fa-user-secret"></i>
+                            </span>
+                            <div>
+                                <p class="text-sm font-bold text-pink-200">Undercover</p>
+                                <p class="text-[11px] text-pink-300/70">Un mot proche mais différent</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-uc-minus" class="w-8 h-8 rounded-xl bg-surface border border-slate-700 text-slate-200 active:scale-90 transition"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span id="role-uc-count" class="font-display font-bold text-lg w-6 text-center text-pink-300">1</span>
+                            <button id="btn-uc-plus" class="w-8 h-8 rounded-xl bg-surface border border-slate-700 text-slate-200 active:scale-90 transition"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Mr. White -->
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-2xl bg-slate-100/5 border border-slate-500/30">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-white/15 text-white flex items-center justify-center">
+                                <i class="fa-solid fa-ghost"></i>
+                            </span>
+                            <div>
+                                <p class="text-sm font-bold text-white">Mr. White</p>
+                                <p class="text-[11px] text-slate-400">N'a aucun mot ! Doit bluffer</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="btn-mw-minus" class="w-8 h-8 rounded-xl bg-surface border border-slate-700 text-slate-200 active:scale-90 transition"><i class="fa-solid fa-minus text-xs"></i></button>
+                            <span id="role-mw-count" class="font-display font-bold text-lg w-6 text-center text-white">1</span>
+                            <button id="btn-mw-plus" class="w-8 h-8 rounded-xl bg-surface border border-slate-700 text-slate-200 active:scale-90 transition"><i class="fa-solid fa-plus text-xs"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Carte Variantes & Rôles Bonus -->
+            <section class="bg-card/90 backdrop-blur border border-slate-800 rounded-3xl p-4 shadow-xl">
+                <div class="flex items-center gap-2 mb-3">
+                    <i class="fa-solid fa-bolt text-neonAmber"></i>
+                    <h2 class="font-bold text-sm uppercase tracking-wider text-slate-200">Variantes Fun</h2>
+                </div>
+
+                <div class="space-y-3">
+                    <!-- Variante Pari de Mr. White -->
+                    <label class="flex items-center justify-between gap-3 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-semibold text-white">🎲 Pari de Mr. White</p>
+                            <p class="text-[11px] text-slate-400 leading-tight">Peut choisir de passer 1er pour voir la <span class="text-amber-300 font-semibold">1ère lettre</span> du mot des Civils.</p>
+                        </div>
+                        <input id="toggle-mw-bet" type="checkbox" checked class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-amber-500 relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition peer-checked:after:translate-x-5"></div>
+                    </label>
+
+                    <!-- Variante Le Jumeau -->
+                    <label class="flex items-center justify-between gap-3 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-semibold text-white">👯 Le Jumeau (Bonus)</p>
+                            <p class="text-[11px] text-slate-400 leading-tight">Un Civil connaît secrètement l'identité d'un autre Civil.</p>
+                        </div>
+                        <input id="toggle-twin" type="checkbox" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-cyan-500 relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition peer-checked:after:translate-x-5"></div>
+                    </label>
+
+                    <!-- Variante Le Brouilleur -->
+                    <label class="flex items-center justify-between gap-3 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-semibold text-white">🤐 Le Brouilleur (Défi)</p>
+                            <p class="text-[11px] text-slate-400 leading-tight">Un joueur aléatoire doit donner un indice en <span class="text-purple-300 font-semibold">1 geste/mime</span> ou 2 mots max !</p>
+                        </div>
+                        <input id="toggle-jammer" type="checkbox" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-purple-500 relative transition shrink-0 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition peer-checked:after:translate-x-5"></div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Bouton Lancer la partie -->
+            <button id="btn-start-game" class="w-full py-4 rounded-2xl bg-gradient-to-r from-neonPurple via-fuchsia-500 to-neonPink text-white font-display font-bold text-lg tracking-wide shadow-xl active:scale-95 transition glow-btn flex items-center justify-center gap-2.5 mt-1">
+                <i class="fa-solid fa-play"></i>
+                LANCER LA PARTIE
+            </button>
+        </main>
+
+        <!-- ========================================================== -->
+        <!-- VUE 2 : PASS-AND-PLAY (DISTRIBUTION DES RÔLES)             -->
+        <!-- ========================================================== -->
+        <main id="view-reveal" class="hidden flex-1 flex flex-col justify-between gap-4 fade-in">
+            <!-- Barre de progression -->
+            <div>
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5 font-medium">
+                    <span id="reveal-progress-text">Joueur 1 / 6</span>
+                    <button id="btn-abort-game" class="text-rose-400 hover:underline">Quitter</button>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="reveal-progress-bar" class="h-full bg-gradient-to-r from-neonCyan to-neonPurple transition-all duration-300" style="width: 16%"></div>
+                </div>
+            </div>
+
+            <!-- Carte 3D interactive -->
+            <div class="flex-1 flex flex-col items-center justify-center py-2">
+                <p class="text-xs uppercase tracking-widest text-slate-400 mb-2">Passe le téléphone à</p>
+                <h2 id="reveal-player-name" class="font-display font-bold text-3xl text-white mb-6 text-center">Joueur 1</h2>
+
+                <div id="card-wrapper" class="perspective w-full max-w-[310px] h-[340px] cursor-pointer">
+                    <div id="flip-card" class="flip-card-inner">
+                        <!-- FACE AVANT (Cachée) -->
+                        <div class="flip-card-front bg-gradient-to-br from-card to-surface border-2 border-purple-500/40 shadow-2xl flex flex-col items-center justify-center p-6 text-center">
+                            <div class="w-20 h-20 rounded-3xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center mb-5">
+                                <i class="fa-solid fa-fingerprint text-4xl text-neonPurple"></i>
+                            </div>
+                            <p class="font-display font-bold text-xl text-white mb-2">Découvrir mon rôle</p>
+                            <p class="text-sm text-slate-400">Appuie sur la carte quand personne ne regarde ton écran</p>
+                            <span class="mt-6 px-4 py-1.5 rounded-full bg-white/10 text-xs font-semibold text-purple-200">
+                                <i class="fa-solid fa-hand-pointer mr-1.5"></i>Toucher pour révéler
+                            </span>
+                        </div>
+
+                        <!-- FACE ARRIÈRE (Révélée) -->
+                        <div id="card-back-content" class="flip-card-back bg-gradient-to-br from-slate-900 to-slate-800 border-2 border-cyan-400/50 shadow-2xl flex flex-col items-center justify-center p-6 text-center">
+                            <div id="reveal-role-badge" class="px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-3">
+                                MOT SECRET
+                            </div>
+                            <p id="reveal-word" class="font-display font-extrabold text-3xl text-white break-words mb-2 leading-tight">
+                                Fraise
+                            </p>
+                            <p id="reveal-hint" class="text-xs text-slate-300 leading-relaxed max-w-[240px]">
+                                Retiens bien ton mot et donne des indices subtils !
+                            </p>
+
+                            <!-- Badge Variante Bonus (Jumeau ou Brouilleur) -->
+                            <div id="reveal-bonus-box" class="hidden mt-3 px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-[11px] text-cyan-200 font-medium leading-snug"></div>
+
+                            <!-- Zone spéciale Pari de Mr. White -->
+                            <div id="mw-bet-container" class="hidden w-full mt-4 pt-3 border-t border-slate-700/80">
+                                <p class="text-[11px] text-amber-300 font-semibold mb-2">🎲 Pari de Mr. White :</p>
+                                <div id="mw-bet-choices" class="flex flex-col gap-2">
+                                    <button id="btn-mw-accept-bet" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-bold active:scale-95 transition">
+                                        Passer 1er & voir la 1ère lettre
+                                    </button>
+                                </div>
+                                <div id="mw-first-letter-box" class="hidden mt-2 p-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-center">
+                                    <p class="text-[10px] uppercase tracking-wider text-amber-200">1ère lettre du mot des Civils</p>
+                                    <p id="mw-first-letter-val" class="font-display font-extrabold text-3xl text-amber-300 mt-0.5">F</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bouton Suivant -->
+            <button id="btn-next-player" disabled class="w-full py-4 rounded-2xl bg-slate-800 text-slate-500 font-display font-bold text-base transition flex items-center justify-center gap-2 disabled:cursor-not-allowed">
+                <span>J'ai mémorisé, cacher & passer</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </main>
+
+        <!-- ========================================================== -->
+        <!-- VUE 3 : DÉBAT, ORDRE DE PASSAGE & VOTE                     -->
+        <!-- ========================================================== -->
+        <main id="view-game" class="hidden flex-1 flex flex-col gap-4 fade-in">
+            <!-- Bandeau Phase + Chrono -->
+            <section class="bg-card/90 border border-slate-800 rounded-3xl p-4 shadow-xl flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-widest text-neonCyan font-bold">Phase de jeu</span>
+                    <h2 id="game-round-title" class="font-display font-bold text-xl text-white">Manche 1 — Débat</h2>
+                    <p id="game-alive-stats" class="text-xs text-slate-400 mt-0.5">6 joueurs en lice</p>
+                </div>
+                <button id="btn-timer-toggle" class="px-3.5 py-2.5 rounded-2xl bg-surface border border-slate-700 text-center min-w-[82px] active:scale-95 transition">
+                    <div id="timer-display" class="font-display font-bold text-lg text-white leading-none">02:00</div>
+                    <div id="timer-label" class="text-[10px] text-cyan-300 font-semibold mt-1 uppercase">Chrono</div>
+                </button>
+            </section>
+
+            <!-- Encart Ordre de passage (affiché au tour 1) -->
+            <section id="speaking-order-card" class="bg-gradient-to-r from-purple-900/40 to-cyan-900/30 border border-purple-500/30 rounded-2xl p-3.5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold text-purple-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-microphone-lines text-neonPink"></i> Ordre de parole
+                    </span>
+                    <span id="mw-bet-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">
+                        Pari Mr. White actif
+                    </span>
+                </div>
+                <p id="speaking-order-list" class="text-xs text-slate-200 leading-relaxed font-medium"></p>
+            </section>
+
+            <!-- Liste des joueurs pour le Vote / Élimination -->
+            <section class="flex-1">
+                <div class="flex items-center justify-between mb-2 px-1">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Touche un joueur pour l'éliminer</h3>
+                    <span class="text-[11px] text-rose-300"><i class="fa-solid fa-gavel mr-1"></i>Vote</span>
+                </div>
+                <div id="players-game-grid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Cartes joueurs générées par JS -->
+                </div>
+            </section>
+
+            <button id="btn-end-early" class="w-full py-3 rounded-2xl bg-surface/70 border border-slate-700/70 text-xs font-semibold text-slate-400 active:scale-95 transition">
+                Abandonner et retourner au menu
+            </button>
+        </main>
+
+        <!-- ========================================================== -->
+        <!-- VUE 4 : ÉCRAN DE FIN / VICTOIRE                            -->
+        <!-- ========================================================== -->
+        <main id="view-gameover" class="hidden flex-1 flex flex-col justify-between gap-4 fade-in">
+            <div class="bg-card/95 border border-purple-500/40 rounded-3xl p-6 text-center shadow-2xl">
+                <div id="winner-icon-box" class="w-20 h-20 mx-auto rounded-3xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-4xl mb-4">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <p class="text-xs uppercase tracking-widest text-slate-400 font-semibold">Fin de la partie</p>
+                <h2 id="winner-title" class="font-display font-extrabold text-3xl text-white mt-1 mb-2">Victoire des Civils !</h2>
+                <p id="winner-subtitle" class="text-sm text-slate-300"></p>
+
+                <!-- Révélation des mots -->
+                <div class="grid grid-cols-2 gap-2.5 mt-5">
+                    <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+                        <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Mot Civil</p>
+                        <p id="final-civil-word" class="font-display font-bold text-lg text-white mt-1">Fraise</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-pink-500/10 border border-pink-500/30">
+                        <p class="text-[10px] uppercase tracking-wider text-pink-300 font-bold">Mot Undercover</p>
+                        <p id="final-uc-word" class="font-display font-bold text-lg text-white mt-1">Framboise</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Récapitulatif des rôles -->
+            <div class="bg-card/90 border border-slate-800 rounded-3xl p-4 flex-1">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Révélation des rôles</h3>
+                <div id="final-roles-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button id="btn-play-again" class="flex-1 py-4 rounded-2xl bg-gradient-to-r from-neonPurple to-neonPink text-white font-display font-bold text-base shadow-lg active:scale-95 transition">
+                    <i class="fa-solid fa-rotate-right mr-2"></i>Nouvelle manche
+                </button>
+                <button id="btn-back-setup" class="px-5 py-4 rounded-2xl bg-surface border border-slate-700 text-slate-200 font-bold active:scale-95 transition">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : GESTION DES PAIRES DE MOTS (LOCALSTORAGE)              -->
+    <!-- ============================================================== -->
+    <div id="modal-words" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-card border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col shadow-2xl fade-in">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h2 class="font-display font-bold text-lg text-white">Mes Paires de Mots</h2>
+                    <p class="text-[11px] text-slate-400">Sauvegardées automatiquement hors-ligne</p>
+                </div>
+                <button id="btn-close-words" class="w-9 h-9 rounded-xl bg-surface text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Formulaire ajout de paire -->
+            <form id="form-add-pair" class="p-4 border-b border-slate-800 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="input-word-a" type="text" placeholder="Mot A (ex: Fraise)" required class="w-full px-3 py-2.5 rounded-xl bg-surface border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                    <input id="input-word-b" type="text" placeholder="Mot B (ex: Framboise)" required class="w-full px-3 py-2.5 rounded-xl bg-surface border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-pink-400">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 text-sm font-bold active:scale-98 transition">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Ajouter cette paire
+                </button>
+                <p class="text-[10px] text-slate-400 text-center">Le mot Civil / Undercover est toujours tiré au sort 50/50 !</p>
+            </form>
+
+            <!-- Recherche & Liste -->
+            <div class="p-3 px-4 flex items-center gap-2 border-b border-slate-800/60">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input id="input-search-pairs" type="text" placeholder="Rechercher un mot..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-night border border-slate-800 text-xs text-white focus:outline-none focus:border-purple-400">
+                </div>
+                <button id="btn-reset-pairs" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-semibold border border-rose-500/30 active:scale-95 transition">
+                    Réinitialiser
+                </button>
+            </div>
+
+            <div id="words-list-container" class="p-3 px-4 overflow-y-auto flex-1 space-y-2">
+                <!-- Paires générées par JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : DEVINETTE DE MR. WHITE (QUAND IL EST ÉLIMINÉ)          -->
+    <!-- ============================================================== -->
+    <div id="modal-mw-guess" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-card border-2 border-amber-400/50 w-full max-w-sm rounded-3xl p-5 text-center shadow-2xl fade-in">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-3xl mb-3">
+                <i class="fa-solid fa-ghost"></i>
+            </div>
+            <h2 class="font-display font-bold text-xl text-white">C'était Mr. White !</h2>
+            <p id="mw-eliminated-name" class="text-sm text-amber-300 font-semibold mb-2">Joueur</p>
+            <p class="text-xs text-slate-300 mb-4">
+                Dernière chance ! S'il devine le mot exact des <strong>Civils</strong>, il vole la victoire immédiatement !
+            </p>
+            <input id="input-mw-guess" type="text" placeholder="Tape le mot des Civils..." class="w-full px-4 py-3 rounded-xl bg-night border border-slate-700 text-white text-center font-bold focus:outline-none focus:border-amber-400 mb-3">
+            <div class="flex gap-2">
+                <button id="btn-mw-submit-guess" class="flex-1 py-3 rounded-xl bg-amber-500 text-night font-display font-bold text-sm active:scale-95 transition">
+                    Valider
+                </button>
+                <button id="btn-mw-skip-guess" class="px-4 py-3 rounded-xl bg-surface text-slate-300 text-sm font-semibold active:scale-95 transition">
+                    Passer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL : CONFIRMATION ÉLIMINATION / RÉVÉLATION RÔLE             -->
+    <!-- ============================================================== -->
+    <div id="modal-elim-info" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-card border border-slate-700 w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl fade-in">
+            <div id="elim-role-icon" class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-3xl mb-3"></div>
+            <h3 id="elim-player-name" class="font-display font-bold text-xl text-white"></h3>
+            <p id="elim-role-text" class="text-sm font-bold mt-1 mb-4"></p>
+            <button id="btn-close-elim-info" class="w-full py-3 rounded-xl bg-surface border border-slate-600 text-white font-bold text-sm active:scale-95 transition">
+                Continuer la partie
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- LOGIQUE JAVASCRIPT                                             -->
+    <!-- ============================================================== -->
+    <script>
+        // Base de données par défaut (36 paires variées et drôles en français)
+        const DEFAULT_WORD_PAIRS = [
+            ["Fraise", "Framboise"],
+            ["Pizza", "Tarte flambée"],
+            ["Vampire", "Loup-garou"],
+            ["Café", "Thé"],
+            ["Chien", "Loup"],
+            ["Guitare", "Ukulélé"],
+            ["Croissant", "Pain au chocolat"],
+            ["Plage", "Piscine"],
+            ["Avion", "Hélicoptère"],
+            ["Cinéma", "Théâtre"],
+            ["Batman", "Superman"],
+            ["Football", "Rugby"],
+            ["Sushi", "Maki"],
+            ["Crêpe", "Gaufre"],
+            ["Chaussette", "Collant"],
+            ["Dentiste", "Orthodontiste"],
+            ["Licorne", "Pégase"],
+            ["Burger", "Kebab"],
+            ["Ski", "Snowboard"],
+            ["Lune", "Soleil"],
+            ["Chat", "Tigre"],
+            ["Bière", "Cidre"],
+            ["Montagne", "Colline"],
+            ["Vélo", "Trottinette"],
+            ["Brosse à dents", "Fil dentaire"],
+            ["Pirate", "Viking"],
+            ["Zombie", "Fantôme"],
+            ["Netflix", "YouTube"],
+            ["Moustique", "Mouche"],
+            ["Fromage", "Beurre"],
+            ["Lunettes", "Lentilles"],
+            ["Coussin", "Oreiller"],
+            ["Pâtes", "Riz"],
+            ["Champagne", "Prosecco"],
+            ["Sorcière", "Magicien"],
+            ["Canapé", "Fauteuil"]
+        ];
+
+        const STORAGE_KEY_PAIRS = 'undercover_word_pairs_v1';
+        const STORAGE_KEY_NAMES = 'undercover_player_names_v1';
+        const STORAGE_KEY_LAST_PAIR = 'undercover_last_pair_idx_v1';
+
+        // État global de l'application
+        let state = {
+            playerCount: 6,
+            playerNames: Array.from({ length: 16 }, (_, i) => `Joueur ${i + 1}`),
+            ucCount: 1,
+            mwCount: 1,
+            variants: {
+                mwBet: true,
+                twin: false,
+                jammer: false
+            },
+            wordPairs: [],
+            currentPair: null,
+            civilWord: '',
+            ucWord: '',
+            players: [], // { id, name, role: 'civil'|'uc'|'mw', word, alive, acceptedBet, twinTarget, isJammer }
+            revealIndex: 0,
+            cardFlipped: false,
+            round: 1,
+            timerSeconds: 120,
+            timerInterval: null,
+            timerRunning: false,
+            pendingMwEliminated: null
+        };
+
+        // Helpers DOM
+        const $ = (id) => document.getElementById(id);
+
+        // Afficher un toast non-intrusif
+        function showToast(msg, icon = 'fa-circle-info', color = 'text-neonCyan') {
+            const toast = $('toast');
+            $('toast-msg').textContent = msg;
+            $('toast-icon').className = `fa-solid ${icon} ${color}`;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        // Normaliser un mot pour comparaison (minuscules, sans accents ni espaces superflus)
+        function normalizeWord(str) {
+            return (str || '')
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        // Charger les données depuis localStorage
+        function loadStorage() {
+            try {
+                const savedPairs = JSON.parse(localStorage.getItem(STORAGE_KEY_PAIRS));
+                if (Array.isArray(savedPairs) && savedPairs.length > 0) {
+                    state.wordPairs = savedPairs;
+                } else {
+                    state.wordPairs = [...DEFAULT_WORD_PAIRS];
+                    savePairs();
+                }
+
+                const savedNames = JSON.parse(localStorage.getItem(STORAGE_KEY_NAMES));
+                if (Array.isArray(savedNames) && savedNames.length > 0) {
+                    savedNames.forEach((n, i) => {
+                        if (i < 16 && n) state.playerNames[i] = n;
+                    });
+                }
+            } catch (e) {
+                state.wordPairs = [...DEFAULT_WORD_PAIRS];
+            }
+            updateWordCountBadge();
+        }
+
+        function savePairs() {
+            localStorage.setItem(STORAGE_KEY_PAIRS, JSON.stringify(state.wordPairs));
+            updateWordCountBadge();
+        }
+
+        function saveNames() {
+            localStorage.setItem(STORAGE_KEY_NAMES, JSON.stringify(state.playerNames));
+        }
+
+        function updateWordCountBadge() {
+            $('header-word-count').textContent = state.wordPairs.length;
+        }
+
+        // Suggestion automatique équilibrée des rôles
+        function autoBalanceRoles() {
+            const n = state.playerCount;
+            if (n <= 4) {
+                state.ucCount = 1;
+                state.mwCount = 0;
+            } else if (n === 5) {
+                state.ucCount = 1;
+                state.mwCount = 1;
+            } else if (n <= 7) {
+                state.ucCount = 1;
+                state.mwCount = 1;
+            } else if (n <= 10) {
+                state.ucCount = 2;
+                state.mwCount = 1;
+            } else if (n <= 13) {
+                state.ucCount = 3;
+                state.mwCount = 1;
+            } else {
+                state.ucCount = 3;
+                state.mwCount = 2;
+            }
+            renderSetup();
+        }
+
+        // Mise à jour de l'écran de configuration
+        function renderSetup() {
+            const n = state.playerCount;
+            const civils = n - state.ucCount - state.mwCount;
+
+            $('range-players').value = n;
+            $('setup-player-count-badge').textContent = `${n} joueurs`;
+            $('role-civils-count').textContent = civils;
+            $('role-uc-count').textContent = state.ucCount;
+            $('role-mw-count').textContent = state.mwCount;
+
+            renderNameInputs();
+        }
+
+        function renderNameInputs() {
+            const container = $('names-container');
+            container.innerHTML = '';
+            for (let i = 0; i < state.playerCount; i++) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = state.playerNames[i];
+                input.placeholder = `Joueur ${i + 1}`;
+                input.className = 'w-full px-3 py-2 rounded-xl bg-night border border-slate-700/80 text-xs text-white focus:outline-none focus:border-cyan-400';
+                input.addEventListener('input', (e) => {
+                    state.playerNames[i] = e.target.value || `Joueur ${i + 1}`;
+                    saveNames();
+                });
+                container.appendChild(input);
+            }
+        }
+
+        // Changer de vue
+        function switchView(viewId) {
+            ['view-setup', 'view-reveal', 'view-game', 'view-gameover'].forEach(id => {
+                $(id).classList.toggle('hidden', id !== viewId);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Démarrer une nouvelle partie
+        function startGame() {
+            if (state.wordPairs.length === 0) {
+                showToast('Ajoute au moins une paire de mots !', 'fa-triangle-exclamation', 'text-amber-400');
+                openWordsModal();
+                return;
+            }
+            if (state.ucCount + state.mwCount >= state.playerCount) {
+                showToast('Il faut au moins 1 Civil !', 'fa-triangle-exclamation', 'text-rose-400');
+                return;
+            }
+            if (state.ucCount === 0 && state.mwCount === 0) {
+                showToast('Il faut au moins 1 imposteur ou Mr. White !', 'fa-triangle-exclamation', 'text-rose-400');
+                return;
+            }
+
+            state.variants.mwBet = $('toggle-mw-bet').checked;
+            state.variants.twin = $('toggle-twin').checked;
+            state.variants.jammer = $('toggle-jammer').checked;
+
+            // Tirage d'une paire en évitant la répétition immédiate si possible
+            let lastIdx = parseInt(localStorage.getItem(STORAGE_KEY_LAST_PAIR), 10);
+            let idx = Math.floor(Math.random() * state.wordPairs.length);
+            if (state.wordPairs.length > 1 && idx === lastIdx) {
+                idx = (idx + 1) % state.wordPairs.length;
+            }
+            localStorage.setItem(STORAGE_KEY_LAST_PAIR, String(idx));
+            const pair = state.wordPairs[idx];
+            state.currentPair = pair;
+
+            // Tirage 50/50 aléatoire du mot Civil / Undercover !
+            if (Math.random() < 0.5) {
+                state.civilWord = pair[0];
+                state.ucWord = pair[1];
+            } else {
+                state.civilWord = pair[1];
+                state.ucWord = pair[0];
+            }
+
+            // Attribution des rôles mélangés
+            const roles = [];
+            for (let i = 0; i < state.ucCount; i++) roles.push('uc');
+            for (let i = 0; i < state.mwCount; i++) roles.push('mw');
+            while (roles.length < state.playerCount) roles.push('civil');
+
+            // Mélange Fisher-Yates
+            for (let i = roles.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [roles[i], roles[j]] = [roles[j], roles[i]];
+            }
+
+            state.players = roles.map((role, i) => ({
+                id: i,
+                name: (state.playerNames[i] || `Joueur ${i + 1}`).trim(),
+                role,
+                word: role === 'civil' ? state.civilWord : (role === 'uc' ? state.ucWord : ''),
+                alive: true,
+                acceptedBet: false,
+                twinTarget: null,
+                isJammer: false
+            }));
+
+            // Variante Le Jumeau : un Civil connaît un autre Civil
+            if (state.variants.twin) {
+                const civils = state.players.filter(p => p.role === 'civil');
+                if (civils.length >= 2) {
+                    const shuffledCivils = [...civils].sort(() => Math.random() - 0.5);
+                    shuffledCivils[0].twinTarget = shuffledCivils[1].name;
+                }
+            }
+
+            // Variante Le Brouilleur : un joueur aléatoire a une contrainte d'indice
+            if (state.variants.jammer) {
+                const randIdx = Math.floor(Math.random() * state.players.length);
+                state.players[randIdx].isJammer = true;
+            }
+
+            state.revealIndex = 0;
+            state.round = 1;
+            resetTimer();
+            switchView('view-reveal');
+            renderRevealCard();
+        }
+
+        // Afficher la carte de passation pour le joueur courant
+        function renderRevealCard() {
+            const p = state.players[state.revealIndex];
+            state.cardFlipped = false;
+
+            $('flip-card').classList.remove('flipped');
+            $('reveal-player-name').textContent = p.name;
+            $('reveal-progress-text').textContent = `Joueur ${state.revealIndex + 1} / ${state.players.length}`;
+            $('reveal-progress-bar').style.width = `${((state.revealIndex + 1) / state.players.length) * 100}%`;
+
+            const btnNext = $('btn-next-player');
+            btnNext.disabled = true;
+            btnNext.className = 'w-full py-4 rounded-2xl bg-slate-800 text-slate-500 font-display font-bold text-base transition flex items-center justify-center gap-2 disabled:cursor-not-allowed';
+
+            // Préparation face arrière
+            const badge = $('reveal-role-badge');
+            const wordEl = $('reveal-word');
+            const hintEl = $('reveal-hint');
+            const backCard = $('card-back-content');
+            const mwBetContainer = $('mw-bet-container');
+            const bonusBox = $('reveal-bonus-box');
+
+            mwBetContainer.classList.add('hidden');
+            $('mw-first-letter-box').classList.add('hidden');
+            $('mw-bet-choices').classList.remove('hidden');
+            bonusBox.classList.add('hidden');
+            bonusBox.textContent = '';
+
+            if (p.role === 'mw') {
+                backCard.className = 'flip-card-back bg-gradient-to-br from-slate-900 to-slate-800 border-2 border-white/60 shadow-2xl flex flex-col items-center justify-center p-5 text-center';
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 bg-white/20 text-white';
+                badge.textContent = 'MR. WHITE';
+                wordEl.textContent = 'Aucun mot !';
+                wordEl.className = 'font-display font-extrabold text-3xl text-amber-300 mb-1.5';
+                hintEl.textContent = 'Tu dois écouter les autres, bluffer et deviner le mot des Civils.';
+
+                if (state.variants.mwBet) {
+                    mwBetContainer.classList.remove('hidden');
+                }
+            } else {
+                backCard.className = 'flip-card-back bg-gradient-to-br from-slate-900 to-slate-800 border-2 border-cyan-400/50 shadow-2xl flex flex-col items-center justify-center p-5 text-center';
+                badge.className = 'px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 bg-cyan-500/20 text-cyan-200';
+                badge.textContent = 'TON MOT SECRET';
+                wordEl.textContent = p.word;
+                wordEl.className = 'font-display font-extrabold text-3xl text-white break-words mb-2 leading-tight';
+                hintEl.textContent = 'Tu ne sais pas si tu es Civil ou Undercover. Sois attentif aux indices !';
+            }
+
+            // Affichage des variantes bonus
+            const bonusMsgs = [];
+            if (p.twinTarget) {
+                bonusMsgs.push(`👯 Jumeau : tu sais que <strong>${p.twinTarget}</strong> est dans le camp des Civils !`);
+            }
+            if (p.isJammer) {
+                bonusMsgs.push(`🤐 Brouilleur : donne ton 1er indice en <strong>2 mots max</strong> ou en <strong>mimant</strong> !`);
+            }
+            if (bonusMsgs.length > 0) {
+                bonusBox.innerHTML = bonusMsgs.join('<br>');
+                bonusBox.classList.remove('hidden');
+            }
+        }
+
+        // Retourner la carte
+        function flipRevealCard() {
+            if (state.cardFlipped) return;
+            state.cardFlipped = true;
+            $('flip-card').classList.add('flipped');
+
+            const btnNext = $('btn-next-player');
+            btnNext.disabled = false;
+            btnNext.className = 'w-full py-4 rounded-2xl bg-gradient-to-r from-neonCyan to-neonPurple text-white font-display font-bold text-base shadow-lg active:scale-95 transition flex items-center justify-center gap-2';
+        }
+
+        // Passer au joueur suivant ou lancer la phase de débat
+        function nextRevealPlayer() {
+            if (!state.cardFlipped) return;
+            state.revealIndex++;
+            if (state.revealIndex >= state.players.length) {
+                enterGamePhase();
+            } else {
+                renderRevealCard();
+            }
+        }
+
+        // Entrer dans la phase de débat / vote
+        function enterGamePhase() {
+            switchView('view-game');
+            buildSpeakingOrder();
+            renderGamePlayers();
+        }
+
+        // Construire l'ordre de passage (en mettant Mr. White 1er s'il a accepté le pari)
+        function buildSpeakingOrder() {
+            const betters = state.players.filter(p => p.acceptedBet);
+            const others = state.players.filter(p => !p.acceptedBet).sort(() => Math.random() - 0.5);
+            const ordered = [...betters, ...others];
+
+            $('speaking-order-list').innerHTML = ordered
+                .map((p, idx) => {
+                    const badge = p.acceptedBet ? ' <span class="text-amber-300 font-bold">★</span>' : '';
+                    return `<span class="inline-block mr-1.5">${idx + 1}. <strong>${p.name}</strong>${badge}</span>`;
+                })
+                .join(' → ');
+
+            $('mw-bet-badge').classList.toggle('hidden', betters.length === 0);
+        }
+
+        // Afficher la grille des joueurs en jeu
+        function renderGamePlayers() {
+            const alivePlayers = state.players.filter(p => p.alive);
+            $('game-round-title').textContent = `Manche ${state.round} — Débat`;
+            $('game-alive-stats').textContent = `${alivePlayers.length} joueur${alivePlayers.length > 1 ? 's' : ''} en lice`;
+
+            const grid = $('players-game-grid');
+            grid.innerHTML = '';
+
+            state.players.forEach(p => {
+                const btn = document.createElement('button');
+                if (p.alive) {
+                    btn.className = 'p-3.5 rounded-2xl bg-card border border-slate-700/80 hover:border-rose-400/70 active:scale-95 transition flex flex-col items-center justify-center text-center shadow-lg min-h-[92px]';
+                    btn.innerHTML = `
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500/30 to-cyan-500/30 border border-slate-600 flex items-center justify-center mb-1.5 font-display font-bold text-white">
+                            ${p.name.charAt(0).toUpperCase()}
+                        </div>
+                        <span class="font-bold text-sm text-white truncate max-w-full">${p.name}</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Appuyer pour éliminer</span>
+                    `;
+                    btn.addEventListener('click', () => eliminatePlayer(p));
+                } else {
+                    const roleColor = p.role === 'civil' ? 'text-emerald-300' : (p.role === 'uc' ? 'text-pink-300' : 'text-amber-300');
+                    const roleLabel = p.role === 'civil' ? 'Civil' : (p.role === 'uc' ? 'Undercover' : 'Mr. White');
+                    btn.disabled = true;
+                    btn.className = 'p-3.5 rounded-2xl bg-night/70 border border-slate-800 flex flex-col items-center justify-center text-center opacity-60 min-h-[92px]';
+                    btn.innerHTML = `
+                        <i class="fa-solid fa-skull text-slate-500 text-lg mb-1"></i>
+                        <span class="font-semibold text-xs text-slate-400 line-through truncate max-w-full">${p.name}</span>
+                        <span class="text-[10px] font-bold ${roleColor} mt-0.5">${roleLabel}</span>
+                    `;
+                }
+                grid.appendChild(btn);
+            });
+        }
+
+        // Éliminer un joueur
+        function eliminatePlayer(player) {
+            player.alive = false;
+            stopTimer();
+
+            if (player.role === 'mw') {
+                state.pendingMwEliminated = player;
+                $('mw-eliminated-name').textContent = player.name;
+                $('input-mw-guess').value = '';
+                $('modal-mw-guess').classList.remove('hidden');
+                return;
+            }
+
+            // Afficher le modal de révélation du rôle
+            const iconBox = $('elim-role-icon');
+            if (player.role === 'uc') {
+                iconBox.className = 'w-16 h-16 mx-auto rounded-2xl bg-pink-500/20 text-pink-300 flex items-center justify-center text-3xl mb-3';
+                iconBox.innerHTML = '<i class="fa-solid fa-user-secret"></i>';
+                $('elim-role-text').textContent = 'C\'était un Undercover !';
+                $('elim-role-text').className = 'text-sm font-bold text-pink-300 mt-1 mb-4';
+            } else {
+                iconBox.className = 'w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-3xl mb-3';
+                iconBox.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+                $('elim-role-text').textContent = 'C\'était un Civil innocent...';
+                $('elim-role-text').className = 'text-sm font-bold text-emerald-300 mt-1 mb-4';
+            }
+            $('elim-player-name').textContent = player.name;
+            $('modal-elim-info').classList.remove('hidden');
+        }
+
+        // Vérifier les conditions de victoire
+        function checkVictory(mwWonByGuess = false) {
+            if (mwWonByGuess) {
+                showGameOver('mw', 'Mr. White a deviné le mot des Civils et vole la victoire !');
+                return true;
+            }
+
+            const aliveCivils = state.players.filter(p => p.alive && p.role === 'civil').length;
+            const aliveUc = state.players.filter(p => p.alive && p.role === 'uc').length;
+            const aliveMw = state.players.filter(p => p.alive && p.role === 'mw').length;
+            const aliveEnemies = aliveUc + aliveMw;
+
+            if (aliveEnemies === 0) {
+                showGameOver('civil', 'Tous les infiltrés ont été démasqués !');
+                return true;
+            }
+            if (aliveEnemies >= aliveCivils) {
+                if (aliveUc > 0) {
+                    showGameOver('uc', 'Les Undercover sont désormais majoritaires !');
+                } else {
+                    showGameOver('mw', 'Mr. White a survécu jusqu\'à la fin !');
+                }
+                return true;
+            }
+
+            state.round++;
+            resetTimer();
+            renderGamePlayers();
+            return false;
+        }
+
+        // Afficher l'écran de fin de partie
+        function showGameOver(winner, subtitle) {
+            stopTimer();
+            const iconBox = $('winner-icon-box');
+            const title = $('winner-title');
+
+            if (winner === 'civil') {
+                iconBox.className = 'w-20 h-20 mx-auto rounded-3xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-4xl mb-4';
+                iconBox.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+                title.textContent = 'Victoire des Civils !';
+                title.className = 'font-display font-extrabold text-3xl text-emerald-300 mt-1 mb-2';
+            } else if (winner === 'uc') {
+                iconBox.className = 'w-20 h-20 mx-auto rounded-3xl bg-pink-500/20 text-pink-300 flex items-center justify-center text-4xl mb-4';
+                iconBox.innerHTML = '<i class="fa-solid fa-user-secret"></i>';
+                title.textContent = 'Victoire des Undercover !';
+                title.className = 'font-display font-extrabold text-3xl text-pink-300 mt-1 mb-2';
+            } else {
+                iconBox.className = 'w-20 h-20 mx-auto rounded-3xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-4xl mb-4';
+                iconBox.innerHTML = '<i class="fa-solid fa-crown"></i>';
+                title.textContent = 'Victoire de Mr. White !';
+                title.className = 'font-display font-extrabold text-3xl text-amber-300 mt-1 mb-2';
+            }
+
+            $('winner-subtitle').textContent = subtitle;
+            $('final-civil-word').textContent = state.civilWord;
+            $('final-uc-word').textContent = state.ucWord;
+
+            const list = $('final-roles-list');
+            list.innerHTML = state.players.map(p => {
+                const badge = p.role === 'civil'
+                    ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">Civil</span>'
+                    : (p.role === 'uc'
+                        ? '<span class="px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-[11px] font-bold">Undercover</span>'
+                        : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">Mr. White</span>');
+                return `
+                    <div class="flex items-center justify-between p-2.5 px-3 rounded-xl bg-surface/60 border border-slate-800">
+                        <span class="font-semibold text-sm text-white ${p.alive ? '' : 'opacity-60'}">${p.name}</span>
+                        ${badge}
+                    </div>
+                `;
+            }).join('');
+
+            switchView('view-gameover');
+        }
+
+        // Gestion du Chrono de débat
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function resetTimer() {
+            stopTimer();
+            state.timerSeconds = 120;
+            $('timer-display').textContent = formatTime(state.timerSeconds);
+            $('timer-label').textContent = 'Chrono';
+        }
+
+        function stopTimer() {
+            clearInterval(state.timerInterval);
+            state.timerRunning = false;
+            $('timer-label').textContent = 'Chrono';
+        }
+
+        function toggleTimer() {
+            if (state.timerRunning) {
+                stopTimer();
+            } else {
+                state.timerRunning = true;
+                $('timer-label').textContent = 'Pause';
+                state.timerInterval = setInterval(() => {
+                    if (state.timerSeconds > 0) {
+                        state.timerSeconds--;
+                        $('timer-display').textContent = formatTime(state.timerSeconds);
+                    } else {
+                        stopTimer();
+                        showToast('Temps écoulé ! Place au vote.', 'fa-bell', 'text-amber-300');
+                    }
+                }, 1000);
+            }
+        }
+
+        // Modal Gestion des Paires de Mots
+        function openWordsModal() {
+            $('modal-words').classList.remove('hidden');
+            renderWordsList();
+        }
+
+        function renderWordsList(filter = '') {
+            const container = $('words-list-container');
+            const normFilter = normalizeWord(filter);
+            const filtered = state.wordPairs
+                .map((pair, index) => ({ pair, index }))
+                .filter(({ pair }) =>
+                    !normFilter ||
+                    normalizeWord(pair[0]).includes(normFilter) ||
+                    normalizeWord(pair[1]).includes(normFilter)
+                );
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-center text-xs text-slate-500 py-6">Aucune paire trouvée.</p>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(({ pair, index }) => `
+                <div class="flex items-center justify-between p-2.5 px-3 rounded-xl bg-surface/60 border border-slate-800">
+                    <div class="flex items-center gap-2 text-sm">
+                        <span class="font-semibold text-cyan-200">${pair[0]}</span>
+                        <i class="fa-solid fa-right-left text-[10px] text-slate-500"></i>
+                        <span class="font-semibold text-pink-200">${pair[1]}</span>
+                    </div>
+                    <button data-del-idx="${index}" class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center active:scale-90 transition">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('[data-del-idx]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.delIdx, 10);
+                    state.wordPairs.splice(idx, 1);
+                    savePairs();
+                    renderWordsList($('input-search-pairs').value);
+                    showToast('Paire supprimée', 'fa-trash-can', 'text-rose-400');
+                });
+            });
+        }
+
+        // Initialisation des écouteurs d'événements
+        function initEvents() {
+            // Joueurs
+            const updatePlayerCount = (val) => {
+                state.playerCount = Math.max(3, Math.min(16, val));
+                autoBalanceRoles();
+            };
+            $('range-players').addEventListener('input', (e) => updatePlayerCount(parseInt(e.target.value, 10)));
+            $('btn-players-minus').addEventListener('click', () => updatePlayerCount(state.playerCount - 1));
+            $('btn-players-plus').addEventListener('click', () => updatePlayerCount(state.playerCount + 1));
+
+            // Toggle prénoms
+            $('btn-toggle-names').addEventListener('click', () => {
+                const box = $('names-container');
+                box.classList.toggle('hidden');
+                $('names-chevron').classList.toggle('rotate-180');
+            });
+
+            // Rôles manuels
+            $('btn-auto-balance').addEventListener('click', () => {
+                autoBalanceRoles();
+                showToast('Rôles équilibrés automatiquement !', 'fa-wand-magic-sparkles', 'text-purple-300');
+            });
+            $('btn-uc-minus').addEventListener('click', () => {
+                if (state.ucCount > 0) { state.ucCount--; renderSetup(); }
+            });
+            $('btn-uc-plus').addEventListener('click', () => {
+                if (state.ucCount + state.mwCount < state.playerCount - 1) { state.ucCount++; renderSetup(); }
+            });
+            $('btn-mw-minus').addEventListener('click', () => {
+                if (state.mwCount > 0) { state.mwCount--; renderSetup(); }
+            });
+            $('btn-mw-plus').addEventListener('click', () => {
+                if (state.ucCount + state.mwCount < state.playerCount - 1) { state.mwCount++; renderSetup(); }
+            });
+
+            // Lancer la partie
+            $('btn-start-game').addEventListener('click', startGame);
+
+            // Révélation
+            $('card-wrapper').addEventListener('click', flipRevealCard);
+            $('btn-mw-accept-bet').addEventListener('click', (e) => {
+                e.stopPropagation();
+                const p = state.players[state.revealIndex];
+                p.acceptedBet = true;
+                $('mw-bet-choices').classList.add('hidden');
+                $('mw-first-letter-val').textContent = state.civilWord.charAt(0).toUpperCase();
+                $('mw-first-letter-box').classList.remove('hidden');
+                showToast(`${p.name} passera en 1er !`, 'fa-dice', 'text-amber-300');
+            });
+            $('btn-next-player').addEventListener('click', nextRevealPlayer);
+            $('btn-abort-game').addEventListener('click', () => switchView('view-setup'));
+
+            // Phase de jeu
+            $('btn-timer-toggle').addEventListener('click', toggleTimer);
+            $('btn-end-early').addEventListener('click', () => {
+                stopTimer();
+                switchView('view-setup');
+            });
+
+            // Modal révélation élimination
+            $('btn-close-elim-info').addEventListener('click', () => {
+                $('modal-elim-info').classList.add('hidden');
+                checkVictory(false);
+            });
+
+            // Modal devinette Mr. White
+            $('btn-mw-submit-guess').addEventListener('click', () => {
+                const guess = normalizeWord($('input-mw-guess').value);
+                const target = normalizeWord(state.civilWord);
+                $('modal-mw-guess').classList.add('hidden');
+                if (guess && guess === target) {
+                    checkVictory(true);
+                } else {
+                    showToast('Raté ! Ce n\'était pas le bon mot.', 'fa-xmark', 'text-rose-400');
+                    checkVictory(false);
+                }
+            });
+            $('btn-mw-skip-guess').addEventListener('click', () => {
+                $('modal-mw-guess').classList.add('hidden');
+                checkVictory(false);
+            });
+
+            // Fin de partie
+            $('btn-play-again').addEventListener('click', startGame);
+            $('btn-back-setup').addEventListener('click', () => switchView('view-setup'));
+
+            // Modal Paires de mots
+            $('btn-open-words').addEventListener('click', openWordsModal);
+            $('btn-close-words').addEventListener('click', () => $('modal-words').classList.add('hidden'));
+            $('form-add-pair').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const a = $('input-word-a').value.trim();
+                const b = $('input-word-b').value.trim();
+                if (!a || !b) return;
+                state.wordPairs.unshift([a, b]);
+                savePairs();
+                $('input-word-a').value = '';
+                $('input-word-b').value = '';
+                renderWordsList($('input-search-pairs').value);
+                showToast(`Paire "${a} / ${b}" ajoutée !`, 'fa-check', 'text-emerald-400');
+            });
+            $('input-search-pairs').addEventListener('input', (e) => renderWordsList(e.target.value));
+            $('btn-reset-pairs').addEventListener('click', () => {
+                state.wordPairs = [...DEFAULT_WORD_PAIRS];
+                savePairs();
+                renderWordsList($('input-search-pairs').value);
+                showToast('Liste par défaut restaurée', 'fa-rotate-left', 'text-cyan-300');
+            });
+        }
+
+        // Lancement au chargement de la page
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStorage();
+            autoBalanceRoles();
+            initEvents();
+        });
+    </script>
+</body>
+</html>
