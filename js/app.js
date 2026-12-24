@@ -20,10 +20,10 @@ let state = {
     pendingElimPlayer: null,
     pendingPeekPlayer: null
 };
-​
+
 // Helpers DOM
 const $ = (id) => document.getElementById(id);
-​
+
 // Afficher un toast non-intrusif
 function showToast(msg, icon = 'fa-circle-info', color = 'text-neonCyan') {
     const toast = $('toast');
@@ -33,7 +33,7 @@ function showToast(msg, icon = 'fa-circle-info', color = 'text-neonCyan') {
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
-​
+
 // Normaliser un mot pour comparaison (minuscules, sans accents ni espaces superflus)
 function normalizeWord(str) {
     return (str || '')
@@ -42,7 +42,7 @@ function normalizeWord(str) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '');
 }
-​
+
 // Charger les données depuis localStorage
 function loadStorage() {
     try {
@@ -53,7 +53,7 @@ function loadStorage() {
             state.wordPairs = [...DEFAULT_WORD_PAIRS];
             savePairs();
         }
-​
+
         const savedNames = JSON.parse(localStorage.getItem(STORAGE_KEY_NAMES));
         if (Array.isArray(savedNames) && savedNames.length > 0) {
             savedNames.forEach((n, i) => {
@@ -65,20 +65,20 @@ function loadStorage() {
     }
     updateWordCountBadge();
 }
-​
+
 function savePairs() {
     localStorage.setItem(STORAGE_KEY_PAIRS, JSON.stringify(state.wordPairs));
     updateWordCountBadge();
 }
-​
+
 function saveNames() {
     localStorage.setItem(STORAGE_KEY_NAMES, JSON.stringify(state.playerNames));
 }
-​
+
 function updateWordCountBadge() {
     $('header-word-count').textContent = state.wordPairs.length;
 }
-​
+
 // Suggestion automatique équilibrée des rôles
 function autoBalanceRoles() {
     const n = state.playerCount;
@@ -103,21 +103,21 @@ function autoBalanceRoles() {
     }
     renderSetup();
 }
-​
+
 // Mise à jour de l'écran de configuration
 function renderSetup() {
     const n = state.playerCount;
     const civils = n - state.ucCount - state.mwCount;
-​
+
     $('range-players').value = n;
     $('setup-player-count-badge').textContent = `${n} joueurs`;
     $('role-civils-count').textContent = civils;
     $('role-uc-count').textContent = state.ucCount;
     $('role-mw-count').textContent = state.mwCount;
-​
+
     renderNameInputs();
 }
-​
+
 function renderNameInputs() {
     const container = $('names-container');
     container.innerHTML = '';
@@ -134,7 +134,7 @@ function renderNameInputs() {
         container.appendChild(input);
     }
 }
-​
+
 // Changer de vue
 function switchView(viewId) {
     ['view-setup', 'view-reveal', 'view-game', 'view-gameover'].forEach(id => {
@@ -142,7 +142,7 @@ function switchView(viewId) {
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-​
+
 // Démarrer une nouvelle partie
 function startGame() {
     if (state.wordPairs.length === 0) {
@@ -159,9 +159,9 @@ function startGame() {
         showToast('Il faut au moins 1 imposteur ou Mr. White !', 'fa-triangle-exclamation', 'text-rose-400');
         return;
     }
-​
+
     state.mwBetEnabled = $('toggle-mw-bet').checked;
-​
+
     // Tirage d'une paire en évitant la répétition immédiate si possible
     let lastIdx = parseInt(localStorage.getItem(STORAGE_KEY_LAST_PAIR), 10);
     let idx = Math.floor(Math.random() * state.wordPairs.length);
@@ -171,7 +171,7 @@ function startGame() {
     localStorage.setItem(STORAGE_KEY_LAST_PAIR, String(idx));
     const pair = state.wordPairs[idx];
     state.currentPair = pair;
-​
+
     // Tirage 50/50 aléatoire du mot Civil / Undercover !
     if (Math.random() < 0.5) {
         state.civilWord = pair[0];
@@ -180,19 +180,19 @@ function startGame() {
         state.civilWord = pair[1];
         state.ucWord = pair[0];
     }
-​
+
     // Attribution des rôles mélangés
     const roles = [];
     for (let i = 0; i < state.ucCount; i++) roles.push('uc');
     for (let i = 0; i < state.mwCount; i++) roles.push('mw');
     while (roles.length < state.playerCount) roles.push('civil');
-​
+
     // Mélange Fisher-Yates
     for (let i = roles.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [roles[i], roles[j]] = [roles[j], roles[i]];
     }
-​
+
     state.players = roles.map((role, i) => ({
         id: i,
         name: (state.playerNames[i] || `Joueur ${i + 1}`).trim(),
@@ -201,19 +201,19 @@ function startGame() {
         alive: true,
         acceptedBet: false
     }));
-​
+
     state.revealIndex = 0;
     state.round = 1;
     resetTimer();
     switchView('view-reveal');
     renderRevealCard();
 }
-​
+
 // Afficher la carte de passation pour le joueur courant
 function renderRevealCard() {
     const p = state.players[state.revealIndex];
     state.cardFlipped = false;
-​
+
     const flipCard = $('flip-card');
     // Désactive temporairement la transition pour refermer instantanément sans flash
     flipCard.style.transition = 'none';
@@ -221,25 +221,25 @@ function renderRevealCard() {
     // Force le recalcul du style (reflow) puis réactive la transition
     void flipCard.offsetWidth;
     flipCard.style.transition = '';
-​
+
     $('reveal-player-name').textContent = p.name;
     $('reveal-progress-text').textContent = `Joueur ${state.revealIndex + 1} / ${state.players.length}`;
     $('reveal-progress-bar').style.width = `${((state.revealIndex + 1) / state.players.length) * 100}%`;
-​
+
     const btnNext = $('btn-next-player');
     btnNext.disabled = true;
     btnNext.className = 'w-full py-3.5 rounded-2xl bg-cardBg text-blue-200/40 font-bold text-base transition flex items-center justify-center gap-2 disabled:cursor-not-allowed';
-​
+
     // Préparation face arrière (fond clair sobre pour une lisibilité parfaite)
     const badge = $('reveal-role-badge');
     const wordEl = $('reveal-word');
     const backCard = $('card-back-content');
     const mwBetContainer = $('mw-bet-container');
-​
+
     mwBetContainer.classList.add('hidden');
     $('mw-first-letter-box').classList.add('hidden');
     $('mw-bet-choices').classList.remove('hidden');
-​
+
     if (p.role === 'mw') {
         backCard.className = 'flip-card-back bg-slate-50 border-2 border-amber-300 shadow-md flex flex-col items-center justify-center p-5 text-center';
         badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-2 bg-amber-100 text-amber-800';
@@ -257,25 +257,25 @@ function renderRevealCard() {
         wordEl.className = 'font-extrabold text-3xl text-slate-900 break-words mb-2 leading-tight';
     }
 }
-​
+
 // Retourner la carte
 function flipRevealCard() {
     if (state.cardFlipped) return;
     state.cardFlipped = true;
     $('flip-card').classList.add('flipped');
-​
+
     const btnNext = $('btn-next-player');
     btnNext.disabled = false;
     btnNext.className = 'w-full py-3.5 rounded-2xl bg-blue-500 hover:bg-blue-600 text-white font-bold text-base shadow-sm active:scale-98 transition flex items-center justify-center gap-2';
 }
-​
+
 // Passer au joueur suivant ou lancer la phase de débat
 function nextRevealPlayer() {
     if (!state.cardFlipped) return;
     const flipCard = $('flip-card');
     const btnNext = $('btn-next-player');
     btnNext.disabled = true;
-​
+
     // Referme la carte d'abord, puis charge le mot suivant une fois cachée
     flipCard.classList.remove('flipped');
     setTimeout(() => {
@@ -287,21 +287,21 @@ function nextRevealPlayer() {
         }
     }, 300);
 }
-​
+
 // Entrer dans la phase de débat / vote
 function enterGamePhase() {
     switchView('view-game');
     buildSpeakingOrder();
     renderGamePlayers();
 }
-​
+
 // Construire l'ordre de passage (Mr. White 1er s'il a accepté le pari,
 // jamais 1er s'il ne l'a pas accepté, aléatoire sinon, et sans aucun indice visuel)
 function buildSpeakingOrder() {
     const betters = state.players.filter(p => p.acceptedBet).sort(() => Math.random() - 0.5);
     const others = state.players.filter(p => !p.acceptedBet).sort(() => Math.random() - 0.5);
     let ordered = [...betters, ...others];
-​
+
     // Si aucun Mr. White n'a accepté le pari, s'assurer qu'un Mr. White ne passe jamais en premier
     if (betters.length === 0 && ordered.length > 1 && ordered[0].role === 'mw') {
         const firstNonMwIdx = ordered.findIndex(p => p.role !== 'mw');
@@ -311,21 +311,21 @@ function buildSpeakingOrder() {
             ordered.splice(insertPos, 0, mwPlayer);
         }
     }
-​
+
     $('speaking-order-list').innerHTML = ordered
         .map((p, idx) => `<span class="inline-block mr-1.5">${idx + 1}. <strong>${p.name}</strong></span>`)
         .join(' → ');
 }
-​
+
 // Afficher la grille des joueurs en jeu
 function renderGamePlayers() {
     const alivePlayers = state.players.filter(p => p.alive);
     $('game-round-title').textContent = `Manche ${state.round} — Débat`;
     $('game-alive-stats').textContent = `${alivePlayers.length} joueur${alivePlayers.length > 1 ? 's' : ''} en jeu`;
-​
+
     const grid = $('players-game-grid');
     grid.innerHTML = '';
-​
+
     state.players.forEach(p => {
         const btn = document.createElement('div');
         if (p.alive) {
@@ -357,14 +357,14 @@ function renderGamePlayers() {
         grid.appendChild(btn);
     });
 }
-​
+
 // Ouvrir la fenêtre de confirmation avant d'éliminer un joueur
 function requestEliminatePlayer(player) {
     state.pendingElimPlayer = player;
     $('confirm-elim-name').textContent = player.name;
     $('modal-confirm-elim').classList.remove('hidden');
 }
-​
+
 // Ouvrir la fenêtre discrète pour revoir son mot
 function openPeekWordModal(player) {
     state.pendingPeekPlayer = player;
@@ -374,12 +374,12 @@ function openPeekWordModal(player) {
     $('peek-extra-hint').classList.add('hidden');
     $('modal-peek-word').classList.remove('hidden');
 }
-​
+
 // Éliminer un joueur
 function eliminatePlayer(player) {
     player.alive = false;
     stopTimer();
-​
+
     if (player.role === 'mw') {
         state.pendingMwEliminated = player;
         $('mw-eliminated-name').textContent = player.name;
@@ -387,7 +387,7 @@ function eliminatePlayer(player) {
         $('modal-mw-guess').classList.remove('hidden');
         return;
     }
-​
+
     // Afficher le modal de révélation du rôle
     const iconBox = $('elim-role-icon');
     if (player.role === 'uc') {
@@ -404,19 +404,19 @@ function eliminatePlayer(player) {
     $('elim-player-name').textContent = player.name;
     $('modal-elim-info').classList.remove('hidden');
 }
-​
+
 // Vérifier les conditions de victoire
 function checkVictory(mwWonByGuess = false) {
     if (mwWonByGuess) {
         showGameOver('mw', 'Mr. White a deviné le mot des Civils !');
         return true;
     }
-​
+
     const aliveCivils = state.players.filter(p => p.alive && p.role === 'civil').length;
     const aliveUc = state.players.filter(p => p.alive && p.role === 'uc').length;
     const aliveMw = state.players.filter(p => p.alive && p.role === 'mw').length;
     const aliveEnemies = aliveUc + aliveMw;
-​
+
     // Tous les imposteurs éliminés -> Victoire des Civils
     if (aliveEnemies === 0) {
         showGameOver('civil', 'Tous les infiltrés ont été démasqués !');
@@ -440,19 +440,19 @@ function checkVictory(mwWonByGuess = false) {
         }
         return true;
     }
-​
+
     state.round++;
     resetTimer();
     renderGamePlayers();
     return false;
 }
-​
+
 // Afficher l'écran de fin de partie
 function showGameOver(winner, subtitle) {
     stopTimer();
     const iconBox = $('winner-icon-box');
     const title = $('winner-title');
-​
+
     if (winner === 'civil') {
         iconBox.className = 'w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-3xl mb-3';
         iconBox.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
@@ -469,11 +469,11 @@ function showGameOver(winner, subtitle) {
         title.textContent = 'Victoire de Mr. White !';
         title.className = 'font-extrabold text-2xl text-white mt-1 mb-1.5';
     }
-​
+
     $('winner-subtitle').textContent = subtitle;
     $('final-civil-word').textContent = state.civilWord;
     $('final-uc-word').textContent = state.ucWord;
-​
+
     const list = $('final-roles-list');
     list.innerHTML = state.players.map(p => {
         const badge = p.role === 'civil'
@@ -488,30 +488,30 @@ function showGameOver(winner, subtitle) {
             </div>
         `;
     }).join('');
-​
+
     switchView('view-gameover');
 }
-​
+
 // Gestion du Chrono de débat
 function formatTime(sec) {
     const m = String(Math.floor(sec / 60)).padStart(2, '0');
     const s = String(sec % 60).padStart(2, '0');
     return `${m}:${s}`;
 }
-​
+
 function resetTimer() {
     stopTimer();
     state.timerSeconds = 120;
     $('timer-display').textContent = formatTime(state.timerSeconds);
     $('timer-label').textContent = 'Chrono';
 }
-​
+
 function stopTimer() {
     clearInterval(state.timerInterval);
     state.timerRunning = false;
     $('timer-label').textContent = 'Chrono';
 }
-​
+
 function toggleTimer() {
     if (state.timerRunning) {
         stopTimer();
@@ -529,13 +529,13 @@ function toggleTimer() {
         }, 1000);
     }
 }
-​
+
 // Modal Gestion des Paires de Mots
 function openWordsModal() {
     $('modal-words').classList.remove('hidden');
     renderWordsList();
 }
-​
+
 function renderWordsList(filter = '') {
     const container = $('words-list-container');
     const normFilter = normalizeWord(filter);
@@ -546,12 +546,12 @@ function renderWordsList(filter = '') {
             normalizeWord(pair[0]).includes(normFilter) ||
             normalizeWord(pair[1]).includes(normFilter)
         );
-​
+
     if (filtered.length === 0) {
         container.innerHTML = '<p class="text-center text-xs text-slate-500 py-6">Aucune paire trouvée.</p>';
         return;
     }
-​
+
     container.innerHTML = filtered.map(({ pair, index }) => `
         <div class="flex items-center justify-between p-2.5 px-3 rounded-xl bg-appBg/60 border border-blue-300/15">
             <div class="flex items-center gap-2 text-sm">
@@ -564,7 +564,7 @@ function renderWordsList(filter = '') {
             </button>
         </div>
     `).join('');
-​
+
     container.querySelectorAll('[data-del-idx]').forEach(btn => {
         btn.addEventListener('click', () => {
             const idx = parseInt(btn.dataset.delIdx, 10);
@@ -575,7 +575,7 @@ function renderWordsList(filter = '') {
         });
     });
 }
-​
+
 // Initialisation des écouteurs d'événements
 function initEvents() {
     // Joueurs
@@ -586,14 +586,14 @@ function initEvents() {
     $('range-players').addEventListener('input', (e) => updatePlayerCount(parseInt(e.target.value, 10)));
     $('btn-players-minus').addEventListener('click', () => updatePlayerCount(state.playerCount - 1));
     $('btn-players-plus').addEventListener('click', () => updatePlayerCount(state.playerCount + 1));
-​
+
     // Toggle prénoms
     $('btn-toggle-names').addEventListener('click', () => {
         const box = $('names-container');
         box.classList.toggle('hidden');
         $('names-chevron').classList.toggle('rotate-180');
     });
-​
+
     // Rôles manuels (limite stricte : imposteurs < civils)
     $('btn-auto-balance').addEventListener('click', () => {
         autoBalanceRoles();
@@ -615,10 +615,10 @@ function initEvents() {
         if (state.ucCount + state.mwCount < maxImpostors) { state.mwCount++; renderSetup(); }
         else { showToast(`Max ${maxImpostors} imposteur(s) pour ${state.playerCount} joueurs`, 'fa-triangle-exclamation', 'text-amber-300'); }
     });
-​
+
     // Lancer la partie
     $('btn-start-game').addEventListener('click', startGame);
-​
+
     // Révélation
     $('card-wrapper').addEventListener('click', flipRevealCard);
     $('btn-mw-accept-bet').addEventListener('click', (e) => {
@@ -632,7 +632,7 @@ function initEvents() {
     });
     $('btn-next-player').addEventListener('click', nextRevealPlayer);
     $('btn-abort-game').addEventListener('click', () => switchView('view-setup'));
-​
+
     // Phase de jeu
     $('btn-timer-toggle').addEventListener('click', toggleTimer);
     $('btn-timer-reset').addEventListener('click', resetTimer);
@@ -640,13 +640,13 @@ function initEvents() {
         stopTimer();
         switchView('view-setup');
     });
-​
+
     // Modal révélation élimination
     $('btn-close-elim-info').addEventListener('click', () => {
         $('modal-elim-info').classList.add('hidden');
         checkVictory(false);
     });
-​
+
     // Modal confirmation élimination
     $('btn-cancel-elim').addEventListener('click', () => {
         $('modal-confirm-elim').classList.add('hidden');
@@ -660,7 +660,7 @@ function initEvents() {
             eliminatePlayer(p);
         }
     });
-​
+
     // Modal revoir son mot
     $('btn-peek-reveal').addEventListener('click', () => {
         const p = state.pendingPeekPlayer;
@@ -685,7 +685,7 @@ function initEvents() {
         $('modal-peek-word').classList.add('hidden');
         state.pendingPeekPlayer = null;
     });
-​
+
     // Modal devinette Mr. White
     $('btn-mw-submit-guess').addEventListener('click', () => {
         const guess = normalizeWord($('input-mw-guess').value);
@@ -702,11 +702,11 @@ function initEvents() {
         $('modal-mw-guess').classList.add('hidden');
         checkVictory(false);
     });
-​
+
     // Fin de partie
     $('btn-play-again').addEventListener('click', startGame);
     $('btn-back-setup').addEventListener('click', () => switchView('view-setup'));
-​
+
     // Modal Paires de mots
     $('btn-open-words').addEventListener('click', openWordsModal);
     $('btn-close-words').addEventListener('click', () => $('modal-words').classList.add('hidden'));
@@ -730,7 +730,7 @@ function initEvents() {
         showToast('Liste par défaut restaurée', 'fa-rotate-left', 'text-cyan-300');
     });
 }
-​
+
 // Lancement au chargement de la page
 window.addEventListener('DOMContentLoaded', () => {
     loadStorage();
