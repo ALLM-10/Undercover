@@ -25,7 +25,7 @@ let state = {
 const $ = (id) => document.getElementById(id);
 
 // Afficher un toast non-intrusif
-function showToast(msg, icon = 'fa-circle-info', color = 'text-neonCyan') {
+function showToast(msg, icon = 'fa-circle-info', color = 'text-cyan-300') {
     const toast = $('toast');
     $('toast-msg').textContent = msg;
     $('toast-icon').className = `fa-solid ${icon} ${color}`;
