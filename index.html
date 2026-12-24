@@ -264,14 +264,11 @@
                 </div>
             </section>
 
-            <!-- Encart Ordre de passage -->
+            <!-- Encart Ordre de passage (discret, sans badge Pari Mr. White) -->
             <section id="speaking-order-card" class="bg-surfaceBg border border-blue-300/20 rounded-2xl p-3.5">
                 <div class="flex items-center justify-between mb-1.5">
                     <span class="text-xs font-bold text-white flex items-center gap-1.5">
                         <i class="fa-solid fa-microphone-lines text-blue-300"></i> Ordre de parole
-                    </span>
-                    <span id="mw-bet-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold">
-                        Pari Mr. White actif
                     </span>
                 </div>
                 <p id="speaking-order-list" class="text-xs text-blue-100 leading-relaxed font-medium"></p>
@@ -474,9 +471,11 @@
     <script src="js/data.js"></script>
     <script src="js/app.js"></script>
     <script>
-        if ('serviceWorker' in navigator) {
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js');
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Service Worker non enregistré :', err);
+                });
             });
         }
     </script>
